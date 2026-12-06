@@ -397,6 +397,62 @@
             return hour * 100 + (parseInt(m[2], 10) || 0);
         }
 
+        // Which service the page opens on. The same rule as Tech-Info's
+        // service_keys.current_service, which decides what ProPresenter and the
+        // livestream text show, so the program here changes when they do:
+        // a service stays current until 3 hours after it starts, or until
+        // 1 hour before the next one starts if that comes first. On Christmas
+        // Eve (5:30pm, 8pm, 11pm) that's 7pm, 10pm, and 2am for the Sunday
+        // after. All times are Pacific, wherever the viewer is.
+        const SERVICE_TZ = 'America/Los_Angeles';
+        const DEFAULT_SERVICE_HHMM = 1030;   // a key with no time is the Sunday 10:30
+        const LIVE_WINDOW_MS = 3 * 60 * 60 * 1000;
+        const NEXT_SERVICE_LEAD_MS = 60 * 60 * 1000;
+
+        const pacificClock = new Intl.DateTimeFormat('en-US', {
+            timeZone: SERVICE_TZ, hourCycle: 'h23',
+            year: 'numeric', month: 'numeric', day: 'numeric',
+            hour: 'numeric', minute: 'numeric', second: 'numeric'
+        });
+
+        // Pacific wall-clock time minus UTC at instant t, in ms (-7h or -8h).
+        function pacificOffsetMs(t) {
+            const parts = pacificClock.formatToParts(new Date(t));
+            const v = type => parseInt(parts.find(p => p.type === type).value, 10);
+            const wall = Date.UTC(v('year'), v('month') - 1, v('day'), v('hour'), v('minute'), v('second'));
+            return wall - Math.floor(t / 1000) * 1000;
+        }
+
+        // Epoch ms of a Pacific wall-clock time.
+        function pacificToEpochMs(year, month, day, hour, minute) {
+            const wall = Date.UTC(year, month - 1, day, hour, minute);
+            let t = wall;
+            for (let i = 0; i < 2; i++) t = wall - pacificOffsetMs(t);
+            return t;
+        }
+
+        // "12-24-26-530pm" -> when that service starts; "12-27-26" -> 10:30 that day.
+        function serviceStartMs(key) {
+            const p = key.split('-');
+            const hhmm = p[3] ? timeSuffixToHHMM(p[3]) : DEFAULT_SERVICE_HHMM;
+            return pacificToEpochMs(parseInt(p[2], 10) + 2000, parseInt(p[0], 10),
+                parseInt(p[1], 10), Math.floor(hhmm / 100), hhmm % 100);
+        }
+
+        // Index of the current service in keys sorted newest first (as
+        // sortKeysChronologically leaves them). Once every service is past,
+        // the newest one.
+        function currentServiceIndex(keysNewestFirst, nowMs) {
+            for (let i = keysNewestFirst.length - 1; i >= 0; i--) {
+                let until = serviceStartMs(keysNewestFirst[i]) + LIVE_WINDOW_MS;
+                if (i > 0) {
+                    until = Math.min(until, serviceStartMs(keysNewestFirst[i - 1]) - NEXT_SERVICE_LEAD_MS);
+                }
+                if (until > nowMs) return i;
+            }
+            return 0;
+        }
+
         function sortKeysChronologically(keys) {
             keys.sort((a, b) => {
                 const sA = a.split('-');
@@ -1137,65 +1193,12 @@
                 if (sortedKeys.length > 0) {
                     owDropdown.innerHTML = '';
 
-                    // Group keys by day and find the active key for that day if there are multiple services
-                    const now = new Date();
-                    const visibleKeys = [];
-                    const groupedByDay = {};
-
-                    sortedKeys.forEach(key => {
-                        const p = key.split('-');
-                        const dayKey = `${p[0]}-${p[1]}-${p[2]}`;
-                        if (!groupedByDay[dayKey]) groupedByDay[dayKey] = [];
-                        groupedByDay[dayKey].push(key);
-                    });
-
-                    for (const [dayKey, keysForDay] of Object.entries(groupedByDay)) {
-                        if (keysForDay.length === 1) {
-                            visibleKeys.push(keysForDay[0]);
-                        } else {
-                            // Multiple services on the same day (e.g. XMAS).
-                            // Sort keysForDay chronologically (newest to oldest time)
-                            // We want to find the "active" service, which is the most recent one that hasn't ended.
-                            // A service ends 2 hours after start (current time < start time + 3 hours as specified)
-                            const p = dayKey.split('-');
-                            let month = parseInt(p[0], 10);
-                            let day = parseInt(p[1], 10);
-                            let year = parseInt(p[2], 10) + 2000;
-
-                            let activeKeyForDay = keysForDay[keysForDay.length - 1]; // Default to earliest service
-
-                            // Iterate from oldest to newest (reverse of keysForDay since keysForDay is newest to oldest)
-                            for (let i = keysForDay.length - 1; i >= 0; i--) {
-                                const key = keysForDay[i];
-                                const t = timeSuffixToHHMM(key.split('-')[3]);
-                                const hour = Math.floor(t / 100);
-                                const minute = t % 100;
-
-                                const serviceTime = new Date(year, month - 1, day, hour, minute);
-                                // The threshold is 3 hours after start (e.g. 2 hours after a 1 hour service ends)
-                                const cutoffTime = new Date(serviceTime.getTime() + 3 * 60 * 60 * 1000);
-
-                                if (now < cutoffTime) {
-                                    activeKeyForDay = key;
-                                    break;
-                                } else {
-                                    activeKeyForDay = key; // If all have passed, it will end up being the latest one (newest)
-                                }
-                            }
-
-                            // Only add services up to the active one (hide future ones)
-                            keysForDay.forEach(key => {
-                                const t1 = timeSuffixToHHMM(key.split('-')[3]);
-                                const tActive = timeSuffixToHHMM(activeKeyForDay.split('-')[3]);
-                                if (t1 <= tActive) {
-                                    visibleKeys.push(key);
-                                }
-                            });
-                        }
-                    }
-
-                    // Re-sort visible keys
-                    sortKeysChronologically(visibleKeys);
+                    // Open on the current service (see currentServiceIndex) and
+                    // leave later ones out of the dropdown until it's their
+                    // turn: Christmas Eve's 8pm until 7pm, an OW uploaded two
+                    // weeks early until the Sunday before it is over. A link
+                    // straight to one of those still opens it (below).
+                    const visibleKeys = sortedKeys.slice(currentServiceIndex(sortedKeys, Date.now()));
 
                     visibleKeys.forEach(key => {
                         const option = document.createElement('option');
