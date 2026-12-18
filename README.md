@@ -24,6 +24,9 @@ Live site: <https://cju-media.github.io/OW/>
 5. **Livestream matching:** the viewer cross‑references a companion feed
    (`cju-media/FCCLA-Youtube-Checker` → `data/playlist_streams.json`) to show a
    **Watch Service** button linking to the YouTube stream for that date/time.
+   A stream that's unlisted and kept out of the playlist (the 5pm Children's
+   Christmas Eve) is listed by hand in [`manual_streams.json`](manual_streams.json),
+   which the viewer checks first; see [`MANUAL_STREAMS.md`](MANUAL_STREAMS.md).
 
 ### Pages
 
@@ -98,6 +101,8 @@ OW/
 ├── UCC OWs/                 # UCC conference bulletins (not indexed)
 ├── OW HTML/OW.html          # primary embedded viewer
 ├── index.html               # fallback single-PDF viewer
+├── manual_streams.json      # Watch Service links for unlisted streams
+├── MANUAL_STREAMS.md        # how to add one
 ├── 404.html                 # pretty-URL router
 ├── scripts/
 │   └── generate-ow-index.js # builds OWs/index.json
