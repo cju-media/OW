@@ -192,6 +192,23 @@
             border-radius: 6px;
         }
 
+        /* Embedded on fccla.org/ows: Squarespace's loader drops this file into
+           a fixed-height, overflow:hidden wrapper (#sqs-ow-wrapper, 850px).
+           The fixed 950px holder used to overflow it, so the bottom of the
+           viewer was cut off and a full page never fit. Here the viewer
+           instead fills whatever height the wrapper leaves under the top bar,
+           and fit-page sizes the page to that. */
+        #dynamic-ow-container .container {
+            height: 100%;
+            padding-bottom: 0 !important;
+        }
+        #dynamic-ow-container #ow-document-holder {
+            flex: 1 1 auto;
+            height: auto !important;
+            min-height: 0;
+            padding-bottom: 8px;
+        }
+
         @media (max-width: 767px) {
             #ow-document-holder {
                 height: 720px;
@@ -592,9 +609,37 @@
         const DOUBLE_TAP_MS = 300;
         const DOUBLE_TAP_SLOP = 30;   // px between taps to still count as one spot
 
-        if (window.pdfjsLib) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc =
-                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const PDFJS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        const PDFJS_WORKER_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // When Squarespace's loader injects this file it re-creates the
+        // <script src=pdf.min.js> tag, which then loads asynchronously -- this
+        // inline script runs first and used to find no pdfjsLib, so the page
+        // silently fell back to the browser's native PDF plugin. Wait for it.
+        let pdfJsReady = null;
+        function ensurePdfJs() {
+            if (pdfJsReady) return pdfJsReady;
+            pdfJsReady = new Promise((resolve) => {
+                if (window.pdfjsLib) return resolve(window.pdfjsLib);
+                let script = document.querySelector('script[src*="pdf.min.js"]');
+                if (!script) {
+                    script = document.createElement('script');
+                    script.src = PDFJS_SRC;
+                    document.head.appendChild(script);
+                }
+                const started = Date.now();
+                const poll = setInterval(() => {
+                    if (window.pdfjsLib || Date.now() - started > 10000) {
+                        clearInterval(poll);
+                        resolve(window.pdfjsLib || null);
+                    }
+                }, 50);
+                script.addEventListener('error', () => { clearInterval(poll); resolve(window.pdfjsLib || null); });
+            }).then((lib) => {
+                if (lib) lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
+                return lib;
+            });
+            return pdfJsReady;
         }
 
         // Everything about the document currently on screen. `seq` is bumped on
@@ -1037,6 +1082,11 @@
         }
 
         async function renderDocument(url) {
+            pdf.seq++;
+            const loadSeq = pdf.seq;
+            showMessage('Loading document...');
+            await ensurePdfJs();
+            if (loadSeq !== pdf.seq) return;
             if (!window.pdfjsLib) {
                 console.warn('[PDF] pdf.js unavailable; falling back to the native plugin.');
                 nativeEmbedFallback(url);
