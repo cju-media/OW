@@ -250,6 +250,14 @@
         const REPO_DOCS_JSON = `https://${USER}.github.io/${REPO}/${SUBFOLDER}/index.json`;
         const GITHUB_API_URL = `https://api.github.com/repos/${USER}/${REPO}/contents/${SUBFOLDER}`;
         const YT_JSON_URL = 'https://raw.githubusercontent.com/cju-media/FCCLA-Youtube-Checker/main/data/playlist_streams.json';
+        // Streams the playlist feed above can't see (unlisted ones, kept out of
+        // the worship playlist), keyed by OW index key. Checked first. See
+        // MANUAL_STREAMS.md for how to add one.
+        const MANUAL_STREAMS_URL = `https://raw.githubusercontent.com/${USER}/${REPO}/main/manual_streams.json`;
+        // For an OW with a time in its key (Christmas Eve's 5pm), a playlist
+        // stream counts only if it went live within this long of that time;
+        // otherwise the button stays hidden rather than open another service's.
+        const MAX_STREAM_OFFSET_MINUTES = 90;
 
         const documentHolder = document.getElementById('ow-document-holder');
         const statusBar = document.getElementById('status-bar');
@@ -509,6 +517,30 @@
             return hour * 60 + minute;
         }
 
+        // The URL in manual_streams.json for this OW key, or null. An entry is a
+        // URL string or {"url": ...}. A missing or broken file just means no
+        // manual entries, so the playlist lookup still runs.
+        async function manualStreamFor(dateKey) {
+            try {
+                const response = await fetch(`${MANUAL_STREAMS_URL}?cb=${Date.now()}`);
+                if (!response.ok) return null;
+                const entry = (await response.json())[dateKey];
+                const url = typeof entry === 'string' ? entry : entry && entry.url;
+                return typeof url === 'string' && /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(url) ? url : null;
+            } catch (e) {
+                console.warn('[YT Engine] Could not read manual_streams.json:', e);
+                return null;
+            }
+        }
+
+        // Only the OW still on screen gets a button: switching editions while
+        // an earlier lookup is in flight mustn't leave its link behind.
+        function showWatchButton(dateKey, url) {
+            if (owDropdown.value && owDropdown.value !== dateKey) return;
+            watchBtn.href = url;
+            watchBtn.style.display = 'inline-block';
+        }
+
         async function matchYoutubeVideo(dateKey) {
             watchBtn.style.display = 'none';
             if (!dateKey) return;
@@ -523,6 +555,12 @@
             const targetKey = `20${pad(year)}${pad(month)}${pad(day)}`;
 
             try {
+                const manualUrl = await manualStreamFor(dateKey);
+                if (manualUrl) {
+                    showWatchButton(dateKey, manualUrl);
+                    return;
+                }
+
                 const response = await fetch(`${YT_JSON_URL}?cb=${new Date().getTime()}`);
                 const data = await response.json();
 
@@ -531,10 +569,9 @@
 
                 const entries = rawEntries.map(normalizeStreamEntry);
                 let bestVideoUrl = entries[0].url; // Default to the first one
+                let closestTimeDiff = Infinity;
 
-                if (entries.length > 1 && timePart !== null) {
-                    let closestTimeDiff = Infinity;
-
+                if (timePart !== null) {
                     const owHour = Math.floor(timePart / 100);
                     const owMinute = timePart % 100;
                     const owTimeInMinutes = owHour * 60 + owMinute;
@@ -585,8 +622,15 @@
                     }
                 }
 
-                watchBtn.href = bestVideoUrl;
-                watchBtn.style.display = 'inline-block';
+                // A timed OW (Christmas Eve's 5pm) gets a stream only if it went
+                // live close to the OW's own time: the 5pm page must never open
+                // the 8pm stream because its own isn't in the playlist.
+                if (timePart !== null && !(closestTimeDiff <= MAX_STREAM_OFFSET_MINUTES)) {
+                    console.info(`[YT Engine] No stream within ${MAX_STREAM_OFFSET_MINUTES} min of ${dateKey}; hiding Watch Service.`);
+                    return;
+                }
+
+                showWatchButton(dateKey, bestVideoUrl);
             } catch (err) {
                 console.warn('[YT Engine] Connection error loading tracking matrix metadata:', err);
             }
