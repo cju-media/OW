@@ -464,18 +464,41 @@
                 parseInt(p[1], 10), Math.floor(hhmm / 100), hhmm % 100);
         }
 
+        // Services that are current only inside a set window (Pacific wall
+        // clock), whatever the rule below says, and are passed over outside it
+        // (still in the dropdown once an earlier-or-later service is current).
+        // Christmas Eve 2026: the 5pm children's service shows 3pm-6pm only;
+        // before and after, the 8pm Candlelight is current. Tech-Info's
+        // order_worship_playlist.py puts the 5pm stream in the playlist that
+        // fccla.org/live plays for the same window.
+        const CURRENT_ONLY_BETWEEN = {
+            '12-24-26-5pm': ['2026-12-24T15:00', '2026-12-24T18:00']
+        };
+
+        function pacificIsoToMs(iso) {
+            const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+            return pacificToEpochMs(+m[1], +m[2], +m[3], +m[4], +m[5]);
+        }
+
         // Index of the current service in keys sorted newest first (as
         // sortKeysChronologically leaves them). Once every service is past,
         // the newest one.
         function currentServiceIndex(keysNewestFirst, nowMs) {
-            for (let i = keysNewestFirst.length - 1; i >= 0; i--) {
+            const eligible = [];
+            for (let i = 0; i < keysNewestFirst.length; i++) {
+                const win = CURRENT_ONLY_BETWEEN[keysNewestFirst[i]];
+                if (!win) { eligible.push(i); continue; }
+                if (pacificIsoToMs(win[0]) <= nowMs && nowMs < pacificIsoToMs(win[1])) return i;
+            }
+            for (let j = eligible.length - 1; j >= 0; j--) {
+                const i = eligible[j];
                 let until = serviceStartMs(keysNewestFirst[i]) + LIVE_WINDOW_MS;
-                if (i > 0) {
-                    until = Math.min(until, serviceStartMs(keysNewestFirst[i - 1]) - NEXT_SERVICE_LEAD_MS);
+                if (j > 0) {
+                    until = Math.min(until, serviceStartMs(keysNewestFirst[eligible[j - 1]]) - NEXT_SERVICE_LEAD_MS);
                 }
                 if (until > nowMs) return i;
             }
-            return 0;
+            return eligible.length ? eligible[0] : 0;
         }
 
         function sortKeysChronologically(keys) {

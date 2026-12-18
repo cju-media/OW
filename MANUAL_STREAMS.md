@@ -58,3 +58,11 @@ opens that URL and the playlist list isn't consulted.
   page linked to the nearest stream that day, which could be the 8pm one.
 - Tech-Info's livestream pipeline (`Youtube Processing/create_youtube_stream.py`)
   only makes public, playlisted streams, which don't need an entry here.
+
+## Showing a service only at certain times
+
+`CURRENT_ONLY_BETWEEN` in `OW HTML/OW.html` makes a service the one the viewer
+opens on only inside a set window (Pacific), and passes over it otherwise. The
+12-24-26 5pm children's service uses it: current 3pm–6pm on 12/24, with the 8pm
+current before and after. Tech-Info's `order_worship_playlist.py` puts that
+stream in the worship playlist (what fccla.org/live plays) for the same window.
