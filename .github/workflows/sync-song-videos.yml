@@ -32,6 +32,7 @@ jobs:
             /song_videos.json
             /sermon_videos.json
             /service_streams.json
+            /song_times.json
             /archive
             /scripts
           sparse-checkout-cone-mode: false
@@ -48,6 +49,12 @@ jobs:
               "$RUNNER_TEMP/$list" > /dev/null
             cp "$RUNNER_TEMP/$list" "$list"
           done
+          # Times read from the lower thirds of older streams: {OW key: {title: second}}.
+          curl -fsS --retry 3 -o "$RUNNER_TEMP/song_times.json" \
+            "https://raw.githubusercontent.com/cju-media/Tech-Info/main/Youtube%20Processing/song_times.json"
+          jq -e 'type == "object" and all(.[]; type == "object" and all(.[]; type == "number"))' \
+            "$RUNNER_TEMP/song_times.json" > /dev/null
+          cp "$RUNNER_TEMP/song_times.json" song_times.json
 
       - name: Save them if they changed
         run: |
@@ -58,7 +65,7 @@ jobs:
           git diff
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: refresh the video lists" -- song_videos.json sermon_videos.json service_streams.json
+          git commit -m "chore: refresh the video lists" -- song_videos.json sermon_videos.json service_streams.json song_times.json
           for try in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep 3
@@ -75,7 +82,7 @@ jobs:
             echo "The archive is up to date."
           else
             echo "now=$now" >> "$GITHUB_OUTPUT"
-            git sparse-checkout add /OWs /song_times.json
+            git sparse-checkout add /OWs
           fi
 
       - uses: actions/setup-python@v5

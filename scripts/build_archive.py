@@ -585,6 +585,10 @@ def main():
         anchors = {x: chapter_at(s["chapters"], x) for x in ("prelude", "welcome", "sermon")}
         anchors = {k: v for k, v in anchors.items() if v is not None}
         anchors.update({i: t for i, t in s["exact"].items() if s["m"][i]["k"] != "prelude" or "prelude" not in anchors})
+        # A time read from the screen also steadies the estimates around it.
+        anchors.update({i: known[it["t"]] for i, it in enumerate(s["m"]) if it["t"] in known and i not in s["exact"]})
+        if "sermon" in known:
+            anchors.setdefault("sermon", known["sermon"])
         guess = estimate(s["m"], s["split"], typical, anchors) if s["y"] else {}
         for i, it in enumerate(s["m"]):
             for v in songs.get(s["key"], []):

@@ -141,7 +141,7 @@ service stays off the page until its date.
   the fields) and run the workflow, or wait for the next daily run. Its summary
   lists anything missing from the newest services.
 - **≈ times** are estimates, for services streamed before every piece had a
-  timestamp. A better time can go in `song_times.json`:
-  `{"10-5-25": {"Over My Head": 2710, "sermon": 4100}}` (seconds).
+  timestamp. Tech-Info's "Lower Third Times" workflow replaces them by reading
+  the titles on screen; its results, `song_times.json`, are copied here daily.
 - The unlisted Children's Christmas Eve is left out on purpose (`private` in
   `corrections.json`).
