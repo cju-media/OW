@@ -59,6 +59,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-wrap: wrap;
             gap: 8px;
             margin-top: 4px;
         }
@@ -82,6 +83,42 @@
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
         }
         
+        /* Music from the Service: a short list that drops down over the document. */
+        .ow-actions-wrapper { position: relative; }
+        #song-videos[hidden], #song-videos-list[hidden] { display: none; }
+        #song-videos-btn { font-family: inherit; line-height: inherit; margin: 0; }
+        #song-videos-list {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            width: max-content;
+            max-width: min(340px, calc(100vw - 32px));
+            max-height: 320px;
+            overflow-y: auto;
+            margin: 0;
+            padding: 6px;
+            box-sizing: border-box;
+            list-style: none;
+            text-align: left;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+        #song-videos-list li { margin: 0; padding: 0; }
+        #song-videos-list a {
+            display: block;
+            padding: 10px 12px;
+            font-size: 14px;
+            line-height: 1.35;
+            color: #333;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        #song-videos-list a:hover, #song-videos-list a:focus-visible { background: #f0f0f0; }
+
         #ow-document-holder {
             display: flex;
             flex-direction: column;
@@ -235,6 +272,10 @@
             
             <div class="ow-actions-wrapper">
                 <a id="watch-service-btn" class="btn" target="_blank" style="display: none;">Watch Service</a>
+                <div id="song-videos" hidden>
+                    <button id="song-videos-btn" class="btn" type="button" aria-expanded="false" aria-controls="song-videos-list">Music from the Service</button>
+                    <ul id="song-videos-list" hidden></ul>
+                </div>
                 <a id="open-new-tab-btn" class="btn" target="_blank">Open OW in New Tab</a>
             </div>
         </div>
@@ -254,6 +295,9 @@
         // the worship playlist), keyed by OW index key. Checked first. See
         // MANUAL_STREAMS.md for how to add one.
         const MANUAL_STREAMS_URL = `https://raw.githubusercontent.com/${USER}/${REPO}/main/manual_streams.json`;
+        // Standalone videos of pieces from each service, keyed by OW index key:
+        // {"11-1-26": [{"id": "<YouTube id>", "title": "..."}]}.
+        const SONG_VIDEOS_URL = `https://raw.githubusercontent.com/${USER}/${REPO}/main/song_videos.json`;
         // For an OW with a time in its key (Christmas Eve's 5pm), a playlist
         // stream counts only if it went live within this long of that time;
         // otherwise the button stays hidden rather than open another service's.
@@ -262,6 +306,9 @@
         const documentHolder = document.getElementById('ow-document-holder');
         const statusBar = document.getElementById('status-bar');
         const watchBtn = document.getElementById('watch-service-btn');
+        const songVideos = document.getElementById('song-videos');
+        const songVideosBtn = document.getElementById('song-videos-btn');
+        const songVideosList = document.getElementById('song-videos-list');
         const openNewTabBtn = document.getElementById('open-new-tab-btn');
         const owDropdown = document.getElementById('ow-dropdown');
 
@@ -563,6 +610,51 @@
             watchBtn.href = url;
             watchBtn.style.display = 'inline-block';
         }
+
+        function toggleSongVideos(open) {
+            songVideosList.hidden = !open;
+            songVideosBtn.setAttribute('aria-expanded', String(open));
+        }
+
+        // Shows Music from the Service when this OW has any. A missing or broken file just
+        // leaves the button hidden.
+        async function loadSongVideos(dateKey) {
+            songVideos.hidden = true;
+            toggleSongVideos(false);
+            try {
+                const response = await fetch(`${SONG_VIDEOS_URL}?cb=${Date.now()}`);
+                if (!response.ok) return;
+                const entries = (await response.json())[dateKey];
+                if (owDropdown.value && owDropdown.value !== dateKey) return;
+                const videos = (Array.isArray(entries) ? entries : [])
+                    .filter(v => v && v.title && /^[\w-]{11}$/.test(v.id));
+                if (!videos.length) return;
+
+                songVideosList.replaceChildren(...videos.map(video => {
+                    const link = document.createElement('a');
+                    link.href = `https://www.youtube.com/watch?v=${video.id}`;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.textContent = video.title;
+                    const item = document.createElement('li');
+                    item.append(link);
+                    return item;
+                }));
+                songVideos.hidden = false;
+            } catch (e) {
+                console.warn('[Song Videos] Could not load song_videos.json:', e);
+            }
+        }
+
+        songVideosBtn.addEventListener('click', () => toggleSongVideos(songVideosList.hidden));
+        document.addEventListener('click', (event) => {
+            if (!songVideos.contains(event.target)) toggleSongVideos(false);
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || songVideosList.hidden) return;
+            toggleSongVideos(false);
+            songVideosBtn.focus();
+        });
 
         async function matchYoutubeVideo(dateKey) {
             watchBtn.style.display = 'none';
@@ -1243,6 +1335,7 @@
                 window.history.pushState(null, '', '/ows/' + dateKey);
             }
             matchYoutubeVideo(dateKey);
+            loadSongVideos(dateKey);
         }
 
         async function loadViewer() {
