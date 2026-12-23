@@ -5,6 +5,11 @@ name: Sync Song and Sermon Videos
 # cju-media/Tech-Info. Tech-Info's "Link Choir Videos to Their Service" workflow
 # builds them daily at 18:23 UTC. This runs twice after that because GitHub can
 # start scheduled jobs late.
+#
+# service_streams.json (each livestream and its timestamps) comes the same way,
+# for archive/. When a list, an OW, or the archive's own code changed since the
+# last build, the archive is rebuilt; otherwise nothing is installed or run. It
+# needs no API key: the timestamps already name every piece.
 on:
   schedule:
     - cron: '53 18 * * *'
@@ -26,11 +31,14 @@ jobs:
           sparse-checkout: |
             /song_videos.json
             /sermon_videos.json
+            /service_streams.json
+            /archive
+            /scripts
           sparse-checkout-cone-mode: false
 
       - name: Fetch and check the lists
         run: |
-          for list in song_videos.json sermon_videos.json; do
+          for list in song_videos.json sermon_videos.json service_streams.json; do
             curl -fsS --retry 3 -o "$RUNNER_TEMP/$list" \
               "https://raw.githubusercontent.com/cju-media/Tech-Info/main/Youtube%20Processing/$list"
             # A broken or empty list never replaces the working one.
@@ -50,7 +58,45 @@ jobs:
           git diff
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: refresh song and sermon video lists" -- song_videos.json sermon_videos.json
+          git commit -m "chore: refresh the video lists" -- song_videos.json sermon_videos.json service_streams.json
+          for try in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 3
+          done
+          exit 1
+
+      - name: See whether the archive is out of date
+        id: archive
+        run: |
+          # File hashes only, so the PDFs aren't downloaded to find out.
+          now=$(git ls-tree -r HEAD -- OWs scripts/build_archive.py archive/corrections.json song_times.json \
+                  song_videos.json sermon_videos.json service_streams.json | sha256sum | cut -d' ' -f1)
+          if [ "$now" = "$(cat archive/built_from.txt 2>/dev/null)" ]; then
+            echo "The archive is up to date."
+          else
+            echo "now=$now" >> "$GITHUB_OUTPUT"
+            git sparse-checkout add /OWs /song_times.json
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.archive.outputs.now
+        with:
+          python-version: '3.13'
+
+      - name: Rebuild the archive
+        if: steps.archive.outputs.now
+        env:
+          BUILT_FROM: ${{ steps.archive.outputs.now }}
+        run: |
+          pip install -q pypdf==6.17.0
+          python -m unittest discover -s scripts
+          python scripts/build_archive.py | tee build.log
+          { echo "## Archive"; grep '^CHECK' build.log | sed 's/^/- /' || echo "Rebuilt; nothing to check."; } >> "$GITHUB_STEP_SUMMARY"
+          echo "$BUILT_FROM" > archive/built_from.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add archive/data.json archive/text.json archive/built_from.txt
+          git commit -m "chore: rebuild the archive"
           for try in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep 3

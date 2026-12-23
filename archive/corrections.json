@@ -1,0 +1,601 @@
+{
+ "_readme": "Hand fixes for scripts/build_archive.py. private: OW keys never listed (the Children's Christmas Eve is unlisted). composers, tunes, hymns: spelling -> the one to use. services: per OW, fix {title as parsed: new fields}, drop [titles], add [{after, k, t, by}], sermon {t, by}, medley, stream (video id, when a day has two).",
+ "private": "^12-24-\\d\\d-5pm$",
+ "composers": {
+  "J.S. Bach": "Johann Sebastian Bach",
+  "JS Bach": "Johann Sebastian Bach",
+  "Js Bach": "Johann Sebastian Bach",
+  "J. S. Bach": "Johann Sebastian Bach",
+  "J.s.bach": "Johann Sebastian Bach",
+  "J.S.Bach": "Johann Sebastian Bach",
+  "Bach": "Johann Sebastian Bach",
+  "Bull after Bach": "Christoph Bull",
+  "Bull after Bach and maybe Bach": "Christoph Bull",
+  "C. Bull after Bach": "Christoph Bull",
+  "C. Bull after Bach and Mendelssohn": "Christoph Bull",
+  "Bull after Bach and Mendelssohn": "Christoph Bull",
+  "C. Bull": "Christoph Bull",
+  "G.F. Handel": "George Frideric Handel",
+  "G. F. Handel": "George Frideric Handel",
+  "W.A. Mozart": "Wolfgang Amadeus Mozart",
+  "W. A. Mozart": "Wolfgang Amadeus Mozart",
+  "G.P. Telemann": "Georg Philipp Telemann",
+  "Joseph Haydn": "Franz Joseph Haydn",
+  "Florence B. Price": "Florence Price",
+  "Saginaw J. Rozzo": "Saginaw Rozzo",
+  "S.J. Rozzo": "Saginaw Rozzo",
+  "Judy Rose": "Judy A. Rose",
+  "Gabriel Faure": "Gabriel Fauré",
+  "Marcel Dupre": "Marcel Dupré",
+  "Cesar Frank": "César Franck",
+  "Antonin Dvorak": "Antonín Dvořák",
+  "Antonin Dvorâk": "Antonín Dvořák",
+  "Kelly McAndless": "Kelly McCandless",
+  "Hans Zimmer": "Hans Zimmer",
+  "Ysaye Barnwell": "Ysaye M. Barnwell",
+  "Dr. Ysaye Barnwell": "Ysaye M. Barnwell",
+  "Dr. Rosephanye Powell": "Rosephanye Powell",
+  "Dr. Rollo Dilworth": "Rollo Dilworth",
+  "Brittany Elizabeth Boykin": "Brittney Elizabeth Boykin",
+  "B.E. Boykin": "Brittney Elizabeth Boykin",
+  "Mendelssohn": "Felix Mendelssohn",
+  "Don Macdonald": "Don MacDonald",
+  "Friedrich Wilhelm Zachau": "Friedrich Wilhelm Zachow",
+  "Thomas Babou": "Thomas René Babou",
+  "Sven David Sandström": "Sven-David Sandström",
+  "Karisha Longacker": "Karisha Longaker",
+  "Thomas Dorsey": "Thomas A. Dorsey",
+  "Henry Thacker Burleigh": "H.T. Burleigh",
+  "Johann Christian Heinrich Rinck": "Johann Christian Heinrich Rinck",
+  "David David Harris": "David Harris",
+  "Stacey Gibbs": "Stacey V. Gibbs",
+  "Rachel Fogarty": "Rachel DeVore Fogarty",
+  "Rachel Devore Fogarty": "Rachel DeVore Fogarty",
+  "Giovanni da Palestrina": "Giovanni Pierluigi da Palestrina",
+  "Sweelinck": "Jan Pieterszoon Sweelinck",
+  "Saint-Saëns": "Camille Saint-Saëns",
+  "Johann Nepomunk Hummel": "Johann Nepomuk Hummel",
+  "Kathrine K. Davis": "Katherine K. Davis",
+  "Francois Couperin": "François Couperin",
+  "Galt McDermott": "Galt MacDermot",
+  "Susan Labarr": "Susan LaBarr",
+  "Josef Rheinberger": "Josef Rheinberger",
+  "Joseph Rheinberger": "Josef Rheinberger",
+  "Eric Satie": "Erik Satie",
+  "Steve Gregoropolous": "Steve Gregoropoulos",
+  "Derek Hayes": "Derek Hakes",
+  "Dolly PARTON": "Dolly Parton",
+  "H. R. Evans -": "H.R. Evans",
+  "H. R. Evans": "H.R. Evans",
+  "Ascribed To J.S. Bach": "Johann Sebastian Bach",
+  "Kenneth Kosche": "Kenneth T. Kosche",
+  "Katherine Davis": "Katherine K. Davis",
+  "Christine Anderson": "Christine D. Anderson",
+  "Robyn Cee Kay Jacob": "Robyn Jacob",
+  "D. Harris": "David Harris",
+  "Clément Delibes": "Léo Delibes",
+  "William Joel": "Billy Joel",
+  "Nathaniel Dett": "R. Nathaniel Dett",
+  "Michel Von Loh": "Michel von Loh"
+ },
+ "tunes": {
+  "ODE TO JOY": "HYMN TO JOY",
+  "TALLIS' CANNON": "TALLIS' CANON",
+  "LASST UNS ERFREUN": "LASST UNS ERFREUEN",
+  "OLD HUNDRETH": "OLD HUNDREDTH",
+  "ST DENIO": "ST. DENIO",
+  "THE GIFT OF LOVE": "GIFT OF LOVE",
+  "THE SERVANT SONG": "SERVANT SONG",
+  "BROTHER JAMES AIR": "BROTHER JAMES' AIR",
+  "REGENT'S SQUARE": "REGENT SQUARE",
+  "THE FIRST NOËL": "THE FIRST NOEL",
+  "COLUMCILLE IRISH MELODY, arr. JOHN BELL": "COLUMCILLE",
+  "CARLTON REESE": ""
+ },
+ "hymns": {
+  "Journey of Faith": "The Journey of Faith",
+  "Let Justice Like Water": "Let Justice Like Waters Roll Down",
+  "Joyful, Joyful, We Adore Thee": "Joyful, Joyful, We Adore You",
+  "Creator God You Gave Us Life": "Creator God, You Gave Us Life",
+  "Womb of Life and Source of Being": "Womb of Life, and Source of Being",
+  "Come See the Fullness": "Come, See the Fullness",
+  "All Glory Laud and Honor": "All Glory, Laud, and Honor",
+  "O Come All Ye Faithful": "O Come, All Ye Faithful",
+  "For Beauty Meadows": "For Beauty of Meadows",
+  "Come and Feast, for All are Welcomed": "Come and Feast, for All Are Welcomed",
+  "God Whose Love is Always Stronger": "God, Whose Love is Always Stronger",
+  "O, Spirit of Power": "O Spirit of Power",
+  "The First Nowell": "The First Noël",
+  "God of Change and God of Glory": "God of Change and God of Glory"
+ },
+ "services": {
+  "1-5-25": {
+   "medley": "Carol Medley"
+  },
+  "1-4-26": {
+   "medley": "Carol Medley"
+  },
+  "12-14-25": {
+   "medley": "Medley of Advent Carols",
+   "fix": {
+    "A Christmas Triptych (Traditional, arr. Samuel Milligan)": {
+     "t": "A Christmas Triptych",
+     "by": "Traditional, arr. Samuel Milligan",
+     "who": "Ellie Choate, Harp, Christoph Bull, Organ"
+    },
+    "A Ceremony of Carols": {
+     "by": "Benjamin Britten"
+    },
+    "Short Prelude in C Major, BWV 553/1 (ascribed to J.S. Bach) Dr. Christoph Bull": {
+     "t": "Short Prelude in C Major, BWV 553/1",
+     "by": "attr. J.S. Bach",
+     "who": "Dr. Christoph Bull"
+    }
+   },
+   "drop": [
+    "Wolcum Yole!"
+   ]
+  },
+  "2-16-25": {
+   "fix": {
+    "Hymn Improvisation": {
+     "by": null
+    }
+   }
+  },
+  "3-16-25": {
+   "sermon": {
+    "t": "Lament"
+   },
+   "fix": {
+    "Still I Rise": {
+     "by": "Rosephanye Powell, inspired by the poem by Maya Angelou"
+    }
+   }
+  },
+  "4-6-25": {
+   "fix": {
+    "“For Good” from Wicked”": {
+     "t": "“For Good” from Wicked"
+    },
+    "“No nos moverán” Spiritual and Labor Movement March": {
+     "t": "No nos moverán",
+     "by": "Spiritual and Labor Movement March"
+    }
+   }
+  },
+  "4-13-25": {
+   "sermon": {
+    "t": "Palm Sunday Homily"
+   }
+  },
+  "5-4-25": {
+   "fix": {
+    "A Star Wars Organ Suite": {
+     "by": "John Williams, arr. C. Bull"
+    }
+   }
+  },
+  "5-17-26": {
+   "fix": {
+    "Somewhere, from West Side Story": {
+     "by": "Leonard Bernstein & Stephen Sondheim"
+    },
+    "Do You Hear the People Sing, from Les Misérables Claude-Michel Schönberg & Alain Boublil": {
+     "t": "Do You Hear the People Sing, from Les Misérables",
+     "by": "Claude-Michel Schönberg & Alain Boublil"
+    }
+   },
+   "add": [
+    {
+     "after": "Westminster Chimes, as heard in Mary Poppins",
+     "k": "anthem",
+     "t": "Happy Days Are Here Again/Hallelujah Come on Get Happy, from Chasing Rainbows",
+     "by": "Milton Ager & Jack Yellen",
+     "who": "Christin Byrdsong and Ianthe Marini, Duet, Christoph Bull, Piano"
+    },
+    {
+     "after": "Somewhere, from West Side Story",
+     "k": "hymn",
+     "t": "Sing Praise",
+     "tune": "LOBE DEN HERREN"
+    }
+   ]
+  },
+  "6-15-25": {
+   "drop": [
+    "(Prince, arr. C. Bull)",
+    "(Johann Sebastian Bach, Ralf Hütter, Florian Schneider, Emil Schult; arr. C. Bull)"
+   ],
+   "fix": {
+    "Nothing Compares 2 Prince - Mash-up of Nothing Compares 2 U & Purple Rain": {
+     "by": "Prince, arr. C. Bull"
+    },
+    "Autobahn-Toccata": {
+     "by": "Christoph Bull"
+    }
+   }
+  },
+  "6-22-25": {
+   "fix": {
+    "Singing Of Psalm 90": {
+     "t": "“God, Thou Hast Been Our Dwelling Place” from Prayers In A Time Of Plague"
+    }
+   }
+  },
+  "6-29-25": {
+   "fix": {
+    "Panis Angelicus": {
+     "by": "César Franck"
+    }
+   }
+  },
+  "7-6-25": {
+   "drop": [
+    "Lorenzo Zapata, Frank Hobbs, Katelyn Dietz, and David Harris"
+   ]
+  },
+  "7-13-25": {
+   "sermon": {
+    "t": "How to…Relax"
+   }
+  },
+  "7-20-25": {
+   "sermon": {
+    "t": "How to…Be Good"
+   },
+   "drop": [
+    "I. “…‘Hallelujah,’ has been restored…”",
+    "II. “Silence may be kept.”",
+    "III. “…and thanksgivings may follow.”",
+    "IV. “The Peace may be exchanged.”",
+    "V. “The people respond – Amen!”"
+   ]
+  },
+  "8-3-25": {
+   "add": [
+    {
+     "after": "In the Midst of All Our Living",
+     "k": "postlude",
+     "t": "Organ Sonata: IV. Fugue",
+     "by": "Horatio Parker"
+    }
+   ]
+  },
+  "8-17-25": {
+   "sermon": {
+    "t": "How To Beat Anxiety"
+   }
+  },
+  "9-14-25": {
+   "sermon": {
+    "t": "The Gospel According to Wendell Berry",
+    "by": "Rev. Michael Lehman"
+   }
+  },
+  "9-28-25": {
+   "drop": [
+    "by The Alan Parsons Project"
+   ],
+   "fix": {
+    "Excerpts of “Closer To Heaven”, “Inside Looking Out” and “La Sagrada Familia” from Gaudi": {
+     "by": "Woolfson/Parsons"
+    }
+   }
+  },
+  "10-5-25": {
+   "sermon": {
+    "t": "The Gospel According to Etty Hillesum"
+   }
+  },
+  "12-24-25-8pm": {
+   "sermon": {
+    "t": "Christmas Reflection"
+   },
+   "fix": {
+    "“Ukrainian Bell Carol” MYKOLA LEONTOVICH, arr.": {
+     "t": "Ukrainian Bell Carol",
+     "by": "Mykola Leontovich, arr. Peter Wilhousky"
+    },
+    "Proclamation of the Birth of Christ": {
+     "who": "Scott Graff, Soloist, Dr. Christoph Bull, Organist-in-Residence"
+    },
+    "The First Noël": {
+     "k": "hymn",
+     "tune": "THE FIRST NOEL",
+     "by": null
+    }
+   }
+  },
+  "12-24-25-11pm": {
+   "sermon": {
+    "t": "Christmas Eve Communion Reflection",
+    "by": "Rev. Michael Lehman"
+   }
+  },
+  "12-28-25": {
+   "sermon": {
+    "t": "Homily",
+    "by": "Rev. Fregin"
+   }
+  },
+  "12-24-26-8pm": {
+   "sermon": {
+    "t": "Christmas Reflection"
+   },
+   "fix": {
+    "“Ukrainian Bell Carol” MYKOLA LEONTOVICH, arr.": {
+     "t": "Ukrainian Bell Carol",
+     "by": "Mykola Leontovich, arr. Peter Wilhousky"
+    },
+    "‘Twas in the Moon of Wintertime": {
+     "by": "Traditional Huron Carol, arr. Robin John King"
+    },
+    "The First Noël": {
+     "k": "hymn",
+     "tune": "THE FIRST NOEL",
+     "by": null
+    },
+    "Proclamation of the Birth of Christ (Christoph Bull), Scott Graff, Soloist": {
+     "t": "Proclamation of the Birth of Christ",
+     "by": "Christoph Bull"
+    }
+   }
+  },
+  "12-24-26-11pm": {
+   "sermon": {
+    "t": "Christmas Eve Communion Reflection",
+    "by": "Rev. Michael Lehman"
+   },
+   "fix": {
+    "Proclamation of the Birth of Christ (Christoph Bull), Scott Graff, Soloist": {
+     "t": "Proclamation of the Birth of Christ",
+     "by": "Christoph Bull"
+    }
+   }
+  },
+  "2-8-26": {
+   "fix": {
+    "Sour Monique": {
+     "t": "Soeur Monique",
+     "by": "François Couperin",
+     "k": "prelude"
+    },
+    "Carillon Sortie": {
+     "by": "Henri Mulet"
+    },
+    "Hallelujah": {
+     "by": "Michael O. Jackson & Mark Kibble"
+    },
+    "Fuga": {
+     "k": "prelude"
+    },
+    "Gymnopedie": {
+     "k": "prelude"
+    },
+    "Toccata": {
+     "k": "prelude"
+    }
+   }
+  },
+  "1-18-26": {
+   "sermon": {},
+   "fix": {
+    "Now Thank We All Our God": {
+     "by": "arr. John West"
+    },
+    "2 Spirituals": {
+     "by": "Eugene Hancock"
+    }
+   }
+  },
+  "3-22-26": {
+   "fix": {
+    "Cathedral Choir, Dr. Fahad Siadat, Assistant Conductor": {
+     "t": "Hope Lingers On",
+     "by": "Lissa Schneckenburger, arr. Andrea Ramsey",
+     "who": "Cathedral Choir, Dr. Fahad Siadat, Assistant Conductor"
+    }
+   }
+  },
+  "4-26-26": {
+   "sermon": {
+    "t": "Humor ~ Laughter is Food for Our Souls"
+   },
+   "dropre": "^(?:Triangle|Snare|Musette|Chrysoglott)"
+  },
+  "5-10-26": {
+   "drop": [
+    "Norton Wisdom"
+   ]
+  },
+  "5-31-26": {
+   "fix": {
+    "Geistliches Lied, Op. 30 (Johannes Brahms)": {
+     "t": "Geistliches Lied, Op. 30",
+     "by": "Johannes Brahms"
+    }
+   }
+  },
+  "6-21-26": {
+   "fix": {
+    "Oblivion (Astor Piazzolla)": {
+     "t": "Oblivion",
+     "by": "Astor Piazzolla",
+     "who": "Dr. Stephen Caplan, Oboe, Dr. Christoph Bull, Organ"
+    }
+   }
+  },
+  "7-5-26": {
+   "fix": {
+    "LAC QUI PARLE": {
+     "by": null
+    },
+    "Little Great Prelude (Saginaw Rozzo) – Reprise": {
+     "t": "Little Great Prelude - Reprise",
+     "by": "Saginaw Rozzo"
+    }
+   }
+  },
+  "7-12-26": {
+   "drop": [
+    "Tiffany Ho, Laurel Irene, and Molly Pease"
+   ],
+   "fix": {
+    "Without You, Without Them": {
+     "by": "Julien Baker, Phoebe Bridgers & Lucy Dacus"
+    }
+   }
+  },
+  "7-19-26": {
+   "drop": [
+    "Saint-Saëns"
+   ],
+   "fix": {
+    "St. Francis of Assisi preaching to the birds, Franz Liszt; arr. Camille": {
+     "t": "St. Francis of Assisi Preaching to the Birds",
+     "by": "Franz Liszt, arr. Camille Saint-Saëns"
+    },
+    "God, Make Me An Instrument": {
+     "by": "Roger Holland II"
+    }
+   }
+  },
+  "7-26-26": {
+   "drop": [
+    "Composed and performed by Sabrina Tyas"
+   ],
+   "fix": {
+    "Lumiére divine pour toute l’humanité": {
+     "by": "Sabrina Tyas"
+    }
+   },
+   "add": [
+    {
+     "after": "Lumiére divine pour toute l’humanité",
+     "k": "prelude",
+     "t": "Everything is Immanent",
+     "by": "Jason Olshan"
+    },
+    {
+     "after": "Air",
+     "k": "prelude",
+     "t": "Alleluyas",
+     "by": "Simon Preston"
+    }
+   ]
+  },
+  "8-2-26": {
+   "fix": {
+    "“You Are Music” from Symphony For Voices 3: Mycelial": {
+     "by": "David Harris"
+    }
+   }
+  },
+  "8-9-26": {
+   "add": [
+    {
+     "after": "Pastorale on “Bunessan”",
+     "k": "prelude",
+     "t": "Trio on “Ash Grove”",
+     "by": "Jaebon Hwang",
+     "who": "Dr. Jaebon Hwang"
+    }
+   ]
+  },
+  "8-16-26": {
+   "drop": [
+    "Duruflé"
+   ],
+   "fix": {
+    "Fugue sur le thème du Carillon des Heures de la Cathédrale de Soissons, Op. 12 – Maurice": {
+     "t": "Fugue sur le thème du Carillon des Heures de la Cathédrale de Soissons, Op. 12",
+     "by": "Maurice Duruflé"
+    }
+   }
+  },
+  "10-4-26": {
+   "drop": [
+    "Original Chant",
+    "Setting by Janis Dunson Wilson",
+    "Improvisation"
+   ]
+  },
+  "10-25-26": {
+   "fix": {
+    "When Morning Gilds the Skies": {
+     "by": "arr. Sharon Cheek"
+    },
+    "The Gnomic Verses of Saint Kassía": {
+     "by": "Kassía, arr. Ianthe Marini"
+    }
+   }
+  },
+  "11-1-26": {
+   "drop": [
+    "Becoming Earth"
+   ],
+   "fix": {
+    "Improvisation on LASST UNS ERFREUEN Dr. Christoph Bull": {
+     "t": "Improvisation on LASST UNS ERFREUEN",
+     "who": "Dr. Christoph Bull"
+    }
+   }
+  },
+  "12-6-26": {
+   "fix": {
+    "Iona Alleuia - Christ Child’s Lullabye": {
+     "t": "Iona Alleluia - Christ Child’s Lullabye"
+    }
+   }
+  },
+  "12-13-26": {
+   "fix": {
+    "Vom Himmel hoch, da komm ich her (Friedrich Wilhelm Zachow)": {
+     "t": "Vom Himmel hoch, da komm ich her",
+     "by": "Friedrich Wilhelm Zachow",
+     "who": "Dr. Christoph Bull"
+    }
+   },
+   "drop": [
+    "O Magnum Mysterium",
+    "Mary Had a Baby",
+    "Riu, Riu Chiu",
+    "I Sang for Joy"
+   ],
+   "add": [
+    {
+     "after": "Ding Dong Merrily on High!",
+     "k": "gift",
+     "t": "O Magnum Mysterium",
+     "by": "Morten Lauridsen",
+     "who": "Laude, Dr. Ianthe Marini, Conductor"
+    },
+    {
+     "after": "O Magnum Mysterium",
+     "k": "gift",
+     "t": "Mary Had a Baby",
+     "by": "Traditional Spiritual, arr. Roland Carter",
+     "who": "Cathedral Choir, Molly Pease, Soloist"
+    },
+    {
+     "after": "Mary Had a Baby",
+     "k": "gift",
+     "t": "Riu, Riu Chiu",
+     "by": "Traditional, arr. Erica Phare-Bergh",
+     "who": "Cathedral Choir, String Quartet"
+    },
+    {
+     "after": "Riu, Riu Chiu",
+     "k": "gift",
+     "t": "I Sang for Joy",
+     "by": "Rachel DeVore Fogarty",
+     "who": "Laude, Dr. Fahad Siadat, Conductor"
+    }
+   ]
+  },
+  "9-21-25": {
+   "stream": "b64BDWq4C00"
+  }
+ }
+}

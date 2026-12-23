@@ -33,12 +33,17 @@ Live site: <https://cju-media.github.io/OW/>
    built in `cju-media/Tech-Info` and copied here daily by
    [`sync-song-videos.yml`](.github/workflows/sync-song-videos.yml).
 
+7. **Archive:** [`archive/`](archive/) lists every service since January 2025
+   with its music, sermon, and links to each piece's moment in the livestream.
+   See [below](#archive).
+
 ### Pages
 
 | File | Purpose |
 | --- | --- |
 | [`OW HTML/OW.html`](OW%20HTML/OW.html) | Primary viewer — title bar, edition dropdown, inline PDF, "Watch Service" / "Open in New Tab" buttons. This is what the Squarespace site embeds. |
 | [`index.html`](index.html) | Lightweight fallback viewer — loads a single PDF in an iframe based on the URL path. |
+| [`archive/index.html`](archive/index.html) | Sermon & Music Archive: search, hymns, music, composers, preachers, most sung. |
 | [`404.html`](404.html) | Captures pretty URLs like `/OWs/1-19-25`, stashes the date, and redirects into the viewer. |
 
 ## File naming
@@ -114,3 +119,29 @@ OW/
 └── .github/workflows/
     └── generate-ow-index.yml
 ```
+
+## Archive
+
+<https://cju-media.github.io/OW/archive/> updates itself. After each Sunday:
+
+1. The booth's timestamps go into the livestream's description, as they do now.
+2. `cju-media/Tech-Info`'s daily "Link Choir Videos to Their Service" run saves
+   them in `service_streams.json`.
+3. [`sync-song-videos.yml`](.github/workflows/sync-song-videos.yml) copies that
+   list here and, only if something changed, runs
+   [`scripts/build_archive.py`](scripts/build_archive.py), which reads the OW PDFs
+   and matches every piece to its timestamp.
+
+No Gemini call is made: Tech-Info already has Gemini read each script for the
+timestamps, and those also supply any piece the PDF's layout hides. A future
+service stays off the page until its date.
+
+- **Something looks wrong?** Fix it in
+  [`archive/corrections.json`](archive/corrections.json) (its `_readme` explains
+  the fields) and run the workflow, or wait for the next daily run. Its summary
+  lists anything missing from the newest services.
+- **≈ times** are estimates, for services streamed before every piece had a
+  timestamp. A better time can go in `song_times.json`:
+  `{"10-5-25": {"Over My Head": 2710, "sermon": 4100}}` (seconds).
+- The unlisted Children's Christmas Eve is left out on purpose (`private` in
+  `corrections.json`).
