@@ -86,7 +86,9 @@
         /* Music from the Service: a short list that drops down over the document. */
         .ow-actions-wrapper { position: relative; }
         #song-videos[hidden], #song-videos-list[hidden] { display: none; }
-        #song-videos-btn { font-family: inherit; line-height: inherit; margin: 0; }
+        #song-videos-btn { font-family: inherit; line-height: inherit; letter-spacing: inherit; margin: 0; }
+        /* Squarespace underlines the links beside it. */
+        #dynamic-ow-container #song-videos-btn { text-decoration: underline; }
         #song-videos-list {
             position: absolute;
             top: calc(100% + 6px);
@@ -94,7 +96,7 @@
             transform: translateX(-50%);
             z-index: 20;
             width: max-content;
-            max-width: min(340px, calc(100vw - 32px));
+            max-width: min(340px, 100%);
             max-height: 320px;
             overflow-y: auto;
             margin: 0;
