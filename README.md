@@ -27,6 +27,11 @@ Live site: <https://cju-media.github.io/OW/>
    A stream that's unlisted and kept out of the playlist (the 5pm Children's
    Christmas Eve) is listed by hand in [`manual_streams.json`](manual_streams.json),
    which the viewer checks first; see [`MANUAL_STREAMS.md`](MANUAL_STREAMS.md).
+6. **Sermon and music videos:** **Watch Sermon** and **Music from the Service**
+   appear when [`sermon_videos.json`](sermon_videos.json) or
+   [`song_videos.json`](song_videos.json) lists videos for that OW. Both files are
+   built in `cju-media/Tech-Info` and copied here daily by
+   [`sync-song-videos.yml`](.github/workflows/sync-song-videos.yml).
 
 ### Pages
 

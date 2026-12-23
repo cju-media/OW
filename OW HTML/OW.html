@@ -274,6 +274,7 @@
             
             <div class="ow-actions-wrapper">
                 <a id="watch-service-btn" class="btn" target="_blank" style="display: none;">Watch Service</a>
+                <a id="watch-sermon-btn" class="btn" target="_blank" rel="noopener" style="display: none;">Watch Sermon</a>
                 <div id="song-videos" hidden>
                     <button id="song-videos-btn" class="btn" type="button" aria-expanded="false" aria-controls="song-videos-list">Music from the Service</button>
                     <ul id="song-videos-list" hidden></ul>
@@ -300,6 +301,8 @@
         // Standalone videos of pieces from each service, keyed by OW index key:
         // {"11-1-26": [{"id": "<YouTube id>", "title": "..."}]}.
         const SONG_VIDEOS_URL = `https://raw.githubusercontent.com/${USER}/${REPO}/main/song_videos.json`;
+        // The sermon video from each service, in the same format.
+        const SERMON_VIDEOS_URL = `https://raw.githubusercontent.com/${USER}/${REPO}/main/sermon_videos.json`;
         // For an OW with a time in its key (Christmas Eve's 5pm), a playlist
         // stream counts only if it went live within this long of that time;
         // otherwise the button stays hidden rather than open another service's.
@@ -308,6 +311,7 @@
         const documentHolder = document.getElementById('ow-document-holder');
         const statusBar = document.getElementById('status-bar');
         const watchBtn = document.getElementById('watch-service-btn');
+        const watchSermonBtn = document.getElementById('watch-sermon-btn');
         const songVideos = document.getElementById('song-videos');
         const songVideosBtn = document.getElementById('song-videos-btn');
         const songVideosList = document.getElementById('song-videos-list');
@@ -618,18 +622,39 @@
             songVideosBtn.setAttribute('aria-expanded', String(open));
         }
 
+        // This OW's videos in a {key: [{id, title}]} list; none if the reader has
+        // since switched to another OW.
+        async function videosFor(listUrl, dateKey) {
+            const response = await fetch(`${listUrl}?cb=${Date.now()}`);
+            if (!response.ok) return [];
+            const entries = (await response.json())[dateKey];
+            if (owDropdown.value && owDropdown.value !== dateKey) return [];
+            return (Array.isArray(entries) ? entries : [])
+                .filter(v => v && v.title && /^[\w-]{11}$/.test(v.id));
+        }
+
+        // Shows Watch Sermon when this OW has a sermon video. A missing or broken
+        // file just leaves the button hidden.
+        async function loadSermonVideo(dateKey) {
+            watchSermonBtn.style.display = 'none';
+            try {
+                const [video] = await videosFor(SERMON_VIDEOS_URL, dateKey);
+                if (!video) return;
+                watchSermonBtn.href = `https://www.youtube.com/watch?v=${video.id}`;
+                watchSermonBtn.title = video.title;
+                watchSermonBtn.style.display = 'inline-block';
+            } catch (e) {
+                console.warn('[Sermon Video] Could not load sermon_videos.json:', e);
+            }
+        }
+
         // Shows Music from the Service when this OW has any. A missing or broken file just
         // leaves the button hidden.
         async function loadSongVideos(dateKey) {
             songVideos.hidden = true;
             toggleSongVideos(false);
             try {
-                const response = await fetch(`${SONG_VIDEOS_URL}?cb=${Date.now()}`);
-                if (!response.ok) return;
-                const entries = (await response.json())[dateKey];
-                if (owDropdown.value && owDropdown.value !== dateKey) return;
-                const videos = (Array.isArray(entries) ? entries : [])
-                    .filter(v => v && v.title && /^[\w-]{11}$/.test(v.id));
+                const videos = await videosFor(SONG_VIDEOS_URL, dateKey);
                 if (!videos.length) return;
 
                 songVideosList.replaceChildren(...videos.map(video => {
@@ -1337,6 +1362,7 @@
                 window.history.pushState(null, '', '/ows/' + dateKey);
             }
             matchYoutubeVideo(dateKey);
+            loadSermonVideo(dateKey);
             loadSongVideos(dateKey);
         }
 
