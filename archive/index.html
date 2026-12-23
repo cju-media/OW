@@ -13,9 +13,11 @@
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #15171c; --card: #1d2027; --ink: #eceae4; --soft: #a5a9b5; --line: #333843;
+    :root:not(.embed) { --bg: #15171c; --card: #1d2027; --ink: #eceae4; --soft: #a5a9b5; --line: #333843;
             --accent: #9dbff0; --bar: #6b98d8; --hover: #272b34; --mark: #5b4d15; color-scheme: dark; }
   }
+  .embed body { background: none; }
+  .embed .wrap { padding: 8px 4px 24px; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); }
   .wrap { max-width: 940px; margin: 0 auto; padding: 32px 20px 80px; }
@@ -68,6 +70,7 @@
     .chart a { grid-template-columns: 44% 1fr; }
   }
 </style>
+<script>if (/[?&]embed\b/.test(location.search)) document.documentElement.className = 'embed';</script>
 </head>
 <body>
 <div class="wrap">
@@ -232,10 +235,13 @@
     try { name = decodeURIComponent(id); } catch (e) {}
     out.innerHTML = (VIEWS[view] || VIEWS[''])(name);
   }
+  // On fccla.org the page is a frame that grows to fit (SQUARESPACE-ARCHIVE-CODE.html).
+  const tell = m => parent !== window && parent.postMessage(m, '*');
+  new ResizeObserver(() => tell({ archiveHeight: document.querySelector('.wrap').offsetHeight })).observe(document.querySelector('.wrap'));
   let timer;
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(show, 150); });
   $('year').addEventListener('change', show);
-  const leaveSearch = () => { clearTimeout(timer); $('q').value = ''; $('tip').hidden = true; show(); scrollTo(0, 0); };
+  const leaveSearch = () => { clearTimeout(timer); $('q').value = ''; $('tip').hidden = true; show(); scrollTo(0, 0); tell({ archiveTop: true }); };
   addEventListener('hashchange', leaveSearch);
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (a && a.hash === location.hash) leaveSearch(); });
   const tip = e => {

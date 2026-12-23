@@ -122,6 +122,10 @@ OW/
 
 ## Archive
 
+**Code for the Squarespace Code block:**
+[`SQUARESPACE-ARCHIVE-CODE.html`](SQUARESPACE-ARCHIVE-CODE.html). Open it, copy
+everything, and paste it once; the page then updates itself.
+
 <https://cju-media.github.io/OW/archive/> updates itself. After each Sunday:
 
 1. The booth's timestamps go into the livestream's description, as they do now.
