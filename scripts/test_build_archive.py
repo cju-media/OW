@@ -52,6 +52,32 @@ class ArchiveTest(unittest.TestCase):
         offertory = next(i for i in items if i["k"] == "offertory")
         self.assertEqual((offertory["by"], offertory["who"]), ("Shawn Kirchner", "Cathedral Choir, John West, Piano"))
 
+    def test_readings_name_their_passage_and_reader(self):
+        def read(*lines):
+            return [(r["t"], r["b"], r.get("who")) for r in b.readings_from("\n".join(lines), [])]
+        self.assertEqual(read("Reading from Our Religious Tradition      Doug Hart", "from the First Epistle of John, chapter four"),
+                         [("1 John 4", "1 John", "Doug Hart")])
+        self.assertEqual(read("Readings from the Hebrew Bible     Isaiah 58:3-7     Lance Skiles", "Thus says our God:"),
+                         [("Isaiah 58:3-7", "Isaiah", "Lance Skiles")])
+        self.assertEqual(read("Readings from the Wisdom of Our Tradition    Rev. A", "from the Gospel Luke chapter 4  &  from the Epistles - Ephesians 4"),
+                         [("Luke 4", "Luke", "Rev. A"), ("Ephesians 4", "Ephesians", "Rev. A")])
+        self.assertEqual(read("Reading from Our Religious Tradition    from Micah 6.8    Rev. A"), [("Micah 6:8", "Micah", "Rev. A")])
+        self.assertEqual(read("Reading from the Wisdom of Our Tradition    from Psalm 19    B"), [("Psalm 19", "Psalms", "B")])
+
+    def test_lessons_come_before_the_music_that_answers_them(self):
+        items = [{"k": "hymn", "t": "O Come, All Ye Faithful"}, {"k": "response", "t": "Wexford Carol", "s": 900}, {"k": "response", "t": "O Holy Night", "s": 1500}]
+        text = "O Come, All Ye Faithful\nThe Light ~ from Isaiah 9     A\nWexford Carol\nThe Shepherds & Angels ~ Luke 2     B\nThe Good News ~ Luke 2     C\nO Holy Night"
+        readings = b.readings_from(text, items)
+        self.assertEqual([(r["t"], r["n"], r["who"], r["next"]) for r in readings],
+                         [("Isaiah 9", "The Light", "A", 1), ("Luke 2", "The Shepherds & Angels", "B", 2), ("Luke 2", "The Good News", "C", 2)])
+        b.time_readings(readings, items, [], {}, {})
+        self.assertEqual([r["s"] for r in readings], [780, 1380, 1380])
+
+    def test_a_reading_is_placed_within_its_section(self):
+        readings = [{"t": "Luke 2", "b": "Luke"}]
+        b.time_readings(readings, [], CHAPTERS, {}, {})
+        self.assertEqual((readings[0]["s"], readings[0]["a"]), (round(2962 + b.READ_AT * (4016 - 2962)), 1))
+
     def test_composers_are_people_in_one_spelling(self):
         self.assertEqual(b.composers("J.S. Bach, arr. Andrea Ramsey", {"J.S. Bach": "Johann Sebastian Bach"}),
                          ["Johann Sebastian Bach", "Andrea Ramsey"])

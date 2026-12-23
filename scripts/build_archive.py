@@ -217,6 +217,101 @@ def pieces_from(text):
     return items, sermon
 
 
+# --- Scripture ----------------------------------------------------------------
+
+BOOKS = ("Genesis Exodus Leviticus Numbers Deuteronomy Joshua Judges Ruth 1_Samuel 2_Samuel 1_Kings 2_Kings 1_Chronicles 2_Chronicles "
+         "Ezra Nehemiah Esther Job Psalms Proverbs Ecclesiastes Song_of_Songs Isaiah Jeremiah Lamentations Ezekiel Daniel Hosea Joel "
+         "Amos Obadiah Jonah Micah Nahum Habakkuk Zephaniah Haggai Zechariah Malachi Tobit Judith Wisdom_of_Solomon Sirach Baruch "
+         "Matthew Mark Luke John Acts Romans 1_Corinthians 2_Corinthians Galatians Ephesians Philippians Colossians 1_Thessalonians "
+         "2_Thessalonians 1_Timothy 2_Timothy Titus Philemon Hebrews James 1_Peter 2_Peter 1_John 2_John 3_John Jude Revelation").replace("_", "\0").split()
+BOOKS = [b.replace("\0", " ") for b in BOOKS]
+ALIASES = {"Psalm": "Psalms", "Ecclesiasticus": "Sirach", "Song of Solomon": "Song of Songs"}
+NUMBERS = {w: str(n) for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+REF = re.compile(r"(?:\b(1st|2nd|3rd|[123]|First|Second|Third|I{1,3})\s+(?:(?:Epistle|Letter|Book) (?:of|to) (?:the )?)?)?\b("
+                 + "|".join(sorted({re.sub(r"^\d ", "", b) for b in BOOKS} | set(ALIASES), key=len, reverse=True))
+                 + r")\b(?:,?\s+(?:chapters?\s+)?((?:\d+|" + "|".join(NUMBERS) + r")\b(?:\s*[:.]\s*\d+)?(?:\s*[-–&]\s*\d+(?:[:.]\d+)?)*))?", re.I)
+READING = re.compile(r"^\s*\*?\s*(?:(?:A|The) )?(?:(?:Scripture|Gospel) )?Readings? (?:from|of)\b", re.I)
+# Christmas Eve's lessons: "The Promise ~ from Luke 1      Reader".
+LESSON = re.compile(r"^\s*(The (?:[A-Z]\w*(?: to| &)? ?){1,4})\s*(?:~|\s{2,})\s*(?:from )?(?=\S)")
+
+
+def references(text):
+    """["Luke 6:27-38", ...]: the Bible passages named in `text`."""
+    found = []
+    for ordinal, book, where in REF.findall(text):
+        book = next((b for b in [*BOOKS, *ALIASES, *(b[2:] for b in BOOKS if b[0].isdigit())] if b.lower() == book.lower()))
+        book = ALIASES.get(book, book)
+        if ordinal:
+            n = {"1": "1", "f": "1", "2": "2", "s": "2", "3": "3", "t": "3"}.get(ordinal[0].lower()) or str(len(ordinal))
+            book = f"{n} {book}" if f"{n} {book}" in BOOKS else book
+        if book not in BOOKS:
+            continue
+        where = re.sub(r"(?<=\d)\.(?=\d)", ":", re.sub(r"\s+", "", NUMBERS.get(where.lower(), where))).replace("–", "-").replace("&", " & ")
+        name = "Psalm" if book == "Psalms" and where and "&" not in where else book
+        found.append(f"{name} {where}".strip())
+    return found
+
+
+def book_of(ref):
+    return next((b for b in sorted(BOOKS, key=len, reverse=True) if ref.startswith(b) or b == "Psalms" and ref.startswith("Psalm ")), None)
+
+
+def readings_from(text, items):
+    """The scripture readings: [{t: "Luke 2:8-20", b: "Luke", who: "Doug Hart"}].
+
+    In a service of lessons each also has its name in "n", and in "next" the
+    position in `items` of the music that answers it."""
+    lines = [l for l in text.split("\n") if l.strip()]
+    lines = lines[:next((i for i, l in enumerate(lines) if MUSIC_NOTES.match(l)), len(lines))]
+    out = []
+
+    def add(cols, **more):
+        refs = [r for c in cols for r in references(c)]
+        who = [c for c in cols if not references(c) and not re.match(r"(?i)&$|(?:from |the story|the pentecost)", c)]
+        for ref in refs:
+            if (ref, more.get("n")) not in ((r["t"], r.get("n")) for r in out):
+                out.append({"t": ref, "b": book_of(ref), **({"who": who[-1]} if who else {}), **more})
+
+    at = next((i for i, l in enumerate(lines) if READING.match(l)), None)
+    if at is not None:
+        cols = split_columns(READING.sub("", lines[at], count=1))
+        # The first column is the rest of the heading unless it names the passage.
+        cols = cols if references(cols[0] if cols else "") else cols[1:]
+        for l in lines[at + 1:at + 4]:
+            if references(" ".join(cols)) or not re.match(r"(?i)\s*(?:from|the gospel|the story|(?:a|the) reading)\b", l):
+                break
+            cols += split_columns(l)
+        add(cols)
+        return out
+    lessons = [i for i, l in enumerate(lines) if LESSON.match(l) and references(l)]
+    if len(lessons) > 2:
+        for i in lessons:
+            before = len(norm(" ".join(lines[:i])))
+            whole = norm(" ".join(lines))
+            follow = [n for n, it in enumerate(items) if len(norm(it["t"])) > 4 and whole.find(norm(it["t"]), before) >= 0]
+            nxt = min(follow, key=lambda n: whole.find(norm(items[n]["t"]), before), default=None)
+            add(split_columns(re.sub(r"\s*~\s*", "    ", lines[i]))[1:],
+                n=squash(LESSON.match(lines[i])[1]), **({"next": nxt} if nxt is not None else {}))
+    return out
+
+
+def time_readings(readings, items, chapters, guess, typical):
+    """Give each reading a moment. The booth marks the whole section of prayers
+    and readings, not the reading, so all of these are estimates."""
+    j = next((j for j, (_, l) in enumerate(chapters) if re.match(SLOTS["reading"], l, re.I)), None)
+    for r in readings:
+        n = r.get("next")
+        if n is not None and "s" in items[n]:
+            # Lessons take about two minutes, and come after the piece before them.
+            r["s"] = max(items[n]["s"] - 120, items[n - 1].get("s", 0) if n else 0)
+        elif j is not None and j + 1 < len(chapters):
+            r["s"] = round(chapters[j][0] + READ_AT * (chapters[j + 1][0] - chapters[j][0]))
+        elif "reading" in guess:
+            r["s"] = guess["reading"]
+        if "s" in r:
+            r["a"] = 1
+
+
 def title_key(text):
     """For comparing titles: no quotes, "Reprise" or bracketed asides."""
     return re.sub(r"\b(?:reprise|excerpt)\b", "", norm(re.sub(r"\([^)]*\)", "", text) or text)).strip()
@@ -308,12 +403,17 @@ def composers(by, aliases):
 
 # --- Moments in the livestream -------------------------------------------------
 
+# How far into the section of prayers and readings the reading comes: after the
+# Lord's Prayer, Gloria and Passing of the Peace, before the silence and candles.
+READ_AT = .42
+
 # A stream whose booth operator marked every piece has at least this many chapters.
 FULL = 15
 
 SLOTS = {"welcome": r"Welcome|Sunday Service", "sermon": r"Sermon|Homily|Message|Christmas Reflection",
          "postlude": r"(?:Organ )?Postlude", "prelude": r"Organ Prelude", "offertory": r"Offertory", "introit": r"Introit",
          "anthem": r"Meditation Anthem", "response": r"Choral Response",
+         "reading": r"Prayers, Readings",
          "hymn1": r"(?:Advent |Lenten )?Hymn of", "hymn2": r"(?:Advent |Lenten )?Hymn for"}
 
 
@@ -326,6 +426,10 @@ def slots_of(items, sermon):
             slot = "hymn1" if i == hymns[0] and (len(hymns) > 1 or i < len(items) / 2) else "hymn2" if i == hymns[-1] else None
         elif it["k"] in ("introit", "anthem", "offertory", "response", "postlude"):
             slot = it["k"] if it["k"] not in slots else None
+            # On Christmas Eve responses answer the lessons, long before the offertory.
+            later = {"response": "offertory", "introit": "hymn"}.get(slot)
+            if later and any(o["k"] == later for o in items[i:]) and not (later == "hymn" and any(o["k"] == "hymn" for o in items[:i])):
+                slot = None
         else:
             slot = None
         slots.append(slot)
@@ -483,6 +587,8 @@ def estimate(items, sermon_after, typical, anchors):
                 return y0 + (x - x0) * (y1 - y0) / (x1 - x0)
         return x + points[-1][1] - points[-1][0]
 
+    if "reading" in typical:
+        base["reading"] = typical["reading"] + READ_AT * (typical["anthem"] - typical["reading"])
     return {i: max(0, round(warp(x))) for i, x in base.items()}
 
 
@@ -566,9 +672,14 @@ def main():
         for it in items:
             if it.get("by"):
                 it["c"] = composers(it["by"], fixes["composers"])
+        named = fixes["services"].get(key, {}).get("readings")
+        readings = readings_from(texts[key], items)
+        if named:
+            reader = {"who": readings[0]["who"]} if readings and "who" in readings[0] else {}
+            readings = [{"b": book_of(r["t"]), **reader, **r} for r in named]
         # The sermon comes just before the offertory; pieces are placed around it.
         split = next((i for i, it in enumerate(items) if it["k"] == "offertory"), len(items))
-        s = {"key": key, "date": iso(key), "hour": hour(key), "m": items, "sermon": sermon, "split": split,
+        s = {"key": key, "date": iso(key), "hour": hour(key), "m": items, "sermon": sermon, "split": split, "r": readings,
              "chapters": stream["chapters"] if stream else [],
              "y": stream["id"] if stream else None,
              "title": theme(texts[key], stream and stream["title"])}
@@ -612,9 +723,19 @@ def main():
             video = (sermons.get(s["key"]) or [None])[0]
             if video:
                 s["sermon"]["v"] = video["id"]
+        # Where the page lists the readings: "at" is the piece each comes before.
+        before_anthem = next((i for i, it in enumerate(s["m"]) if it["k"] == "anthem"), s["split"])
         row = {"k": s["key"], "d": s["date"], "h": s["hour"], "t": s["title"], "pdf": index[s["key"]]["url"], "lvl": level,
                "m": s["m"]}
-        if s["y"]: row["y"] = s["y"]
+        if s["y"]:
+            row["y"] = s["y"]
+            time_readings(s["r"], s["m"], s["chapters"], guess, typical)
+            if "reading" in known and s["r"]:
+                s["r"][0]["s"] = known["reading"]
+                s["r"][0].pop("a", None)
+        for r in s["r"]:
+            r["at"] = r.pop("next", before_anthem)
+        if s["r"]: row["r"] = s["r"]
         if s["sermon"]: row["sermon"] = s["sermon"]
         out.append(row)
 
@@ -637,7 +758,7 @@ def main():
     dump("data.json", {"accuracy": accuracy, "services": out})
     dump("text.json", {k: squash(t) for k, t in texts.items()})
     placed = [it for r in out for it in r["m"] if "s" in it]
-    print(f"{len(out)} services, {sum(len(r['m']) for r in out)} pieces; {sum('a' not in i for i in placed)} timed exactly, "
+    print(f"{len(out)} services, {sum(len(r.get('r', [])) for r in out)} readings, {sum(len(r['m']) for r in out)} pieces; {sum('a' not in i for i in placed)} timed exactly, "
           f"{sum('a' in i for i in placed)} estimated\naccuracy {json.dumps(accuracy)}")
     # Anything the newest services seem to be missing, for the job summary.
     streamed = [r for r in out if "y" in r]
@@ -645,6 +766,8 @@ def main():
         kinds, n = [it["k"] for it in r["m"]], sum("a" in it for it in r["m"])
         problems = ([f"only {kinds.count('hymn')} hymns found"] if kinds.count("hymn") < 2 else []) \
             + ([] if r.get("sermon", {}).get("t") else ["no sermon title found"]) \
+            + ([] if r.get("r") else ["no scripture reading found"]) \
+            + [f"the Order of Worship gives no verses for {x['t']}" for x in r.get("r", []) if ":" not in x["t"] and "Psalm " not in x["t"]] \
             + ([f"no timestamp for {n} of {len(kinds)} pieces"] if n else [])
         if problems:
             print(f"CHECK {r['k']}: {'; '.join(problems)}")

@@ -78,7 +78,7 @@
     <h1><a href="#/">Sermon & Music Archive</a></h1>
     <p class="soft" id="intro">Loading…</p>
     <div class="controls">
-      <input id="q" type="search" placeholder="Search songs, composers, sermons, or any words in an Order of Worship" aria-label="Search the archive">
+      <input id="q" type="search" placeholder="Search songs, composers, scripture, sermons, or any words in an Order of Worship" aria-label="Search the archive">
       <select id="year" aria-label="Year"><option value="">All years</option></select>
     </div>
     <nav id="nav" aria-label="Sections"></nav>
@@ -90,7 +90,7 @@
 (async () => {
   const $ = id => document.getElementById(id), out = $('out');
   const KIND = { prelude: 'Organ prelude', hymn: 'Hymn', introit: 'Introit', anthem: 'Anthem', offertory: 'Offertory', response: 'Choral response', gift: 'Musical gift', postlude: 'Postlude' };
-  const TABS = { '': 'Services', hymns: 'Hymns', music: 'Music', composers: 'Composers', preachers: 'Preachers', charts: 'Most sung' };
+  const TABS = { '': 'Services', hymns: 'Hymns', music: 'Music', composers: 'Composers', scripture: 'Scripture', preachers: 'Preachers', charts: 'Most sung' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
   const plain = s => fold(s).replace(/^[^a-z0-9]+|^(the|a|an) /g, '');
@@ -114,7 +114,7 @@
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   all = all.filter(s => s.d <= today);
   for (const y of new Set(all.map(s => s.d.slice(0, 4)))) $('year').add(new Option(y, y));
-  $('intro').textContent = `${all.length} services at First Congregational Church of Los Angeles since January 2025, with their music, sermons and Orders of Worship.`;
+  $('intro').textContent = `${all.length} services at First Congregational Church of Los Angeles since January 2025, with their music, scripture, sermons and Orders of Worship.`;
 
   const shown = () => all.filter(s => s.d.startsWith($('year').value));
   // {id: {name, hits: [{s, it}], n: number of services}}
@@ -137,6 +137,16 @@
     return Object.entries(found).sort((a, b) => b[1].length - a[1].length);
   };
 
+  // Every reading, gathered by book, the books in the order of the Bible.
+  const BIBLE = 'Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Songs,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Tobit,Judith,Wisdom of Solomon,Sirach,Baruch,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation'.split(',');
+  const books = () => {
+    const found = {};
+    for (const s of shown()) for (const r of s.r || []) (found[r.b] ||= []).push({ s, r });
+    return Object.entries(found).sort((a, b) => BIBLE.indexOf(a[0]) - BIBLE.indexOf(b[0]));
+  };
+  // "Luke 6:27-38" sorts after "Luke 2:8-20"; a book with no chapter goes last.
+  const verse = ({ r }) => { const [c = 999, v = 0] = (r.t.slice(r.b === 'Psalms' ? 0 : r.b.length).match(/\d+/g) || []).map(Number); return c * 1000 + v; };
+
   const row = (first, main, side, cls = 'date') => `<li>${first ? `<span class="${cls}">${first}</span>` : ''}<span class="main">${main}</span>${side ? `<span class="side">${side}</span>` : ''}</li>`;
   const rows = list => `<ul class="rows">${list.join('')}</ul>`;
   const linked = (names, view) => names.map(n => `<a class="title" href="${go(view, n)}">${esc(n)}</a>`).join(' & ');
@@ -144,6 +154,7 @@
   const hitRow = ({ s, it }, named) => row(`<a class="title" href="${go('service', s.k)}">${esc(day(s))}</a>`,
     `${named ? `<a class="title" href="${go('piece', it.id)}">${esc(it.t)}</a>` : KIND[it.k]}<small>${esc([named && KIND[it.k], !named && it.by, it.who].filter(Boolean).join(' · '))}</small>`,
     jump(s, it, it.t) + video(it.v, 'Video'));
+  const readingRow = ({ s, r }) => row(esc(r.t), `<a class="title" href="${go('service', s.k)}">${esc(day(s))}</a><small>${esc([r.n, r.who].filter(Boolean).join(' · '))}</small>`, jump(s, r, `the reading from ${r.t}`));
   const index = (list, view, note) => rows(list.sort((a, b) => plain(a.name).localeCompare(plain(b.name))).map(g =>
     row('', `<a class="title" href="${go(view, g.id)}">${esc(g.name)}</a>${note(g) ? `<small>${esc(note(g))}</small>` : ''}`, plural(g.n, 'service'))));
   const gone = '<p>Nothing here for this year. Try “All years”.</p>';
@@ -154,6 +165,7 @@
     music: () => index(music(), 'piece', g => g.by),
     composers: () => index(composers(), 'composer', () => ''),
     preachers: () => rows(preachers().map(([p, l]) => row('', `<a class="title" href="${go('preacher', p)}">${esc(p)}</a>`, plural(l.length, 'sermon')))),
+    scripture: () => rows(books().map(([b, l]) => row('', `<a class="title" href="${go('book', b)}">${esc(b)}</a><small>${esc([...new Set([...l].sort((x, y) => verse(x) - verse(y)).map(x => x.r.t).filter(t => t !== b))].join('; '))}</small>`, plural(l.length, 'reading')))),
     charts() {
       const sung = it => !['prelude', 'postlude', 'hymn'].includes(it.k), organ = it => ['prelude', 'postlude'].includes(it.k);
       const chart = (title, list, view) => {
@@ -178,11 +190,16 @@
       const at = s.m.findIndex(it => it.k === 'offertory');
       const list = s.m.map(it => row(KIND[it.k], `<a class="title" href="${go('piece', it.id)}">${esc(it.t)}</a><small>${[it.c?.length ? `${esc(it.by)}` : esc(it.by), it.tune && `<a class="title" href="${go('tune', it.tune)}">${esc(it.tune)}</a>`, esc(it.note), esc(it.who)].filter(Boolean).join(' · ')}</small>`, jump(s, it, it.t) + video(it.v, 'Choir video'), 'kind'));
       if (sermon) list.splice(at < 0 ? list.length : at, 0, sermon);
-      const rough = s.y && [...s.m, s.sermon || {}].some(x => x.a);
+      const placed = at < 0 ? list.length : at;
+      // From the last, so that the places of the earlier ones stay right.
+      for (const r of [...s.r || []].reverse()) list.splice(r.at + (sermon && r.at > placed ? 1 : 0), 0,
+        row('Reading', `<a class="title" href="${go('book', r.b)}">${esc(r.t)}</a><small>${esc([r.n, r.who].filter(Boolean).join(' · '))}</small>`, jump(s, r, `the reading from ${r.t}`), 'kind'));
+      const rough = s.y && [...s.m, ...s.r || [], s.sermon || {}].some(x => x.a);
       const typical = accuracy[s.lvl === 'none' ? 'none' : 'part'].service;
       return `<h2>${esc(s.t)}</h2><p class="soft">${esc(day(s))}</p>
         <div class="buttons">${s.y ? `<a class="jump" href="${watch(s.y)}" target="_blank" rel="noopener">▶ Watch the service</a>` : ''}<a class="jump" href="${esc(s.pdf)}" target="_blank" rel="noopener">Order of Worship (PDF)</a></div>
         ${rough ? `<p class="soft">≈ marks an estimated time, usually within ${Math.max(1, Math.round(typical.half / 60))} to ${Math.round(typical.most / 60)} minutes of the moment.</p>` : ''}
+        ${(s.r || []).some(r => r.w) ? '<p class="soft">The verses were identified from the words of the reading.</p>' : ''}
         ${s.y ? '' : '<p class="soft">No recording is listed for this service.</p>'}${rows(list)}`;
     },
     piece(id) {
@@ -193,6 +210,10 @@
     },
     composer(id) { const g = composers().find(x => x.id === id); return g ? `<h2>${esc(id)}</h2><p class="soft">${plural(g.n, 'service')}</p>${rows(g.hits.map(h => hitRow(h, true)))}` : gone; },
     tune(id) { const g = gather(it => it.tune === id, it => [[id, id]])[0]; return g ? `<h2>${esc(id)}</h2><p class="soft">Hymn tune · ${plural(g.n, 'service')}</p>${rows(g.hits.map(h => hitRow(h, true)))}` : gone; },
+    book(id) {
+      const list = (books().find(([b]) => b === id) || [])[1];
+      return list ? `<h2>${esc(id)}</h2><p class="soft">${plural(list.length, 'reading')}</p>${rows(list.sort((a, b) => verse(a) - verse(b)).map(readingRow))}` : gone;
+    },
     preacher(id) {
       const list = (preachers().find(([p]) => p === id) || [])[1];
       return list ? `<h2>${esc(id)}</h2><p class="soft">${plural(list.length, 'sermon')}</p>` + rows(list.map(s => row(`<a class="title" href="${go('service', s.k)}">${esc(day(s))}</a>`, esc(s.sermon.t || s.t), jump(s, s.sermon, 'the sermon') + video(s.sermon.v, 'Sermon video')))) : gone;
@@ -208,6 +229,7 @@
     const part = (title, list) => list.length ? `<h3>${title} (${list.length})</h3>${rows(list.slice(0, 60))}${list.length > 60 ? '<p class="soft">Showing the first 60. Add a word to narrow it down.</p>' : ''}` : '';
     const known = part('Composers', people.sort((a, b) => b.n - a.n).map(g => row('', `<a class="title" href="${go('composer', g.id)}">${esc(g.name)}</a>`, plural(g.n, 'service'))))
       + part('Songs and pieces', pieces.sort((a, b) => b.n - a.n).map(g => row('', `<a class="title" href="${go('piece', g.id)}">${esc(g.name)}</a><small>${esc(g.by || '')}</small>`, plural(g.n, 'service') + (g.n === 1 ? ' ' + jump(g.hits[0].s, g.hits[0].it, g.name) : ''))))
+      + part('Scripture readings', books().flatMap(([b, l]) => l.filter(({ r }) => has(b, r.t, r.who)).sort((x, y) => verse(x) - verse(y))).map(readingRow))
       + part('Services and sermons', services.map(serviceRow));
     out.innerHTML = known + '<p class="soft" id="reading">Searching the Orders of Worship…</p>';
     try { text ||= await (await fetch('text.json')).json(); }
