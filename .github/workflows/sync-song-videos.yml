@@ -1,0 +1,53 @@
+name: Sync Song Videos
+
+# Copies song_videos.json, which the "Music from the Service" button in
+# "OW HTML/OW.html" reads, from cju-media/Tech-Info. Tech-Info's "Link Choir
+# Videos to Their Service" workflow builds it daily at 18:23 UTC. This runs
+# twice after that because GitHub can start scheduled jobs late.
+on:
+  schedule:
+    - cron: '53 18 * * *'
+    - cron: '53 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: song_videos.json
+          sparse-checkout-cone-mode: false
+
+      - name: Fetch and check the list
+        run: |
+          curl -fsS --retry 3 -o "$RUNNER_TEMP/new.json" \
+            "https://raw.githubusercontent.com/cju-media/Tech-Info/main/Youtube%20Processing/song_videos.json"
+          # A broken or empty list never replaces the working one.
+          jq -e 'type == "object" and length > 0
+                 and all(.[]; type == "array" and length > 0
+                         and all(.[]; (.id | test("^[A-Za-z0-9_-]{11}$")) and (.title | length > 0)))' \
+            "$RUNNER_TEMP/new.json" > /dev/null
+          cp "$RUNNER_TEMP/new.json" song_videos.json
+
+      - name: Save it if it changed
+        run: |
+          if git diff --quiet; then
+            echo "Song list unchanged."
+            exit 0
+          fi
+          git diff
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh song_videos.json" -- song_videos.json
+          for try in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 3
+          done
+          exit 1
