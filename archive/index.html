@@ -114,7 +114,8 @@
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   all = all.filter(s => s.d <= today);
   for (const y of new Set(all.map(s => s.d.slice(0, 4)))) $('year').add(new Option(y, y));
-  $('intro').textContent = `${all.length} services at First Congregational Church of Los Angeles since January 2025, with their music, scripture, sermons and Orders of Worship.`;
+  const since = new Date(all.map(s => s.d).sort()[0] + 'T12:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  $('intro').textContent = `${all.length} services at First Congregational Church of Los Angeles since ${since}, with their music, scripture, sermons and Orders of Worship.`;
 
   const shown = () => all.filter(s => s.d.startsWith($('year').value));
   // {id: {name, hits: [{s, it}], n: number of services}}

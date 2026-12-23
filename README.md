@@ -33,7 +33,7 @@ Live site: <https://cju-media.github.io/OW/>
    built in `cju-media/Tech-Info` and copied here daily by
    [`sync-song-videos.yml`](.github/workflows/sync-song-videos.yml).
 
-7. **Archive:** [`archive/`](archive/) lists every service since January 2025
+7. **Archive:** [`archive/`](archive/) lists every service that has an OW here,
    with its music, sermon, and links to each piece's moment in the livestream.
    See [below](#archive).
 
