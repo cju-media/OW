@@ -43,7 +43,7 @@ Live site: <https://cju-media.github.io/OW/>
 | --- | --- |
 | [`OW HTML/OW.html`](OW%20HTML/OW.html) | Primary viewer — title bar, edition dropdown, inline PDF, "Watch Service" / "Open in New Tab" buttons. This is what the Squarespace site embeds. |
 | [`index.html`](index.html) | Lightweight fallback viewer — loads a single PDF in an iframe based on the URL path. |
-| [`archive/index.html`](archive/index.html) | Sermon & Music Archive: search, hymns, music, composers, preachers, most sung. |
+| [`archive/index.html`](archive/index.html) | Sermon & Music Archive: search, hymns, music, composers, scripture, preachers. |
 | [`404.html`](404.html) | Captures pretty URLs like `/OWs/1-19-25`, stashes the date, and redirects into the viewer. |
 
 ## File naming

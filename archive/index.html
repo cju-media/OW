@@ -8,13 +8,13 @@
 <style>
   :root {
     --bg: #fbfaf7; --card: #fff; --ink: #1f2430; --soft: #5b6170; --line: #e2ded4;
-    --accent: #23508f; --bar: #3f6fb3; --hover: #f1eee6; --mark: #fdeeb5;
+    --accent: #23508f; --hover: #f1eee6; --mark: #fdeeb5;
     --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root:not(.embed) { --bg: #15171c; --card: #1d2027; --ink: #eceae4; --soft: #a5a9b5; --line: #333843;
-            --accent: #9dbff0; --bar: #6b98d8; --hover: #272b34; --mark: #5b4d15; color-scheme: dark; }
+            --accent: #9dbff0; --hover: #272b34; --mark: #5b4d15; color-scheme: dark; }
   }
   .embed body { background: none; }
   .embed .wrap { padding: 8px 4px 24px; }
@@ -54,20 +54,11 @@
   .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
   .buttons .jump { font-size: 15px; padding: 8px 16px; }
   mark { background: var(--mark); color: inherit; border-radius: 2px; }
-  .chart { list-style: none; padding: 0; margin: 0; }
-  .chart a { display: grid; grid-template-columns: minmax(120px, 260px) 1fr; gap: 12px; align-items: center; padding: 4px 6px; color: inherit; text-decoration: none; border-radius: 4px; }
-  .chart a:hover { background: var(--hover); }
-  .chart .name { font-size: 14px; text-align: right; line-height: 1.25; }
-  .chart .track { display: flex; align-items: center; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--soft); }
-  .chart .bar { height: 14px; background: var(--bar); border-radius: 0 4px 4px 0; }
-  #tip { position: fixed; z-index: 5; max-width: 300px; padding: 8px 12px; font-size: 13px; background: var(--ink); color: var(--bg); border-radius: 6px; pointer-events: none; }
-  #tip[hidden] { display: none; }
   @media (max-width: 620px) {
     .wrap { padding: 20px 16px 60px; }
     h1 { font-size: 27px; }
     ul.rows > li { flex-wrap: wrap; gap: 2px 12px; }
     .date, .kind { flex: 1 0 100%; font-size: 14px; color: var(--soft); }
-    .chart a { grid-template-columns: 44% 1fr; }
   }
 </style>
 <script>if (/[?&]embed\b/.test(location.search)) document.documentElement.className = 'embed';</script>
@@ -85,12 +76,11 @@
   </header>
   <main id="out" aria-live="polite"></main>
 </div>
-<div id="tip" hidden></div>
 <script>
 (async () => {
   const $ = id => document.getElementById(id), out = $('out');
   const KIND = { prelude: 'Organ prelude', hymn: 'Hymn', introit: 'Introit', anthem: 'Anthem', offertory: 'Offertory', response: 'Choral response', gift: 'Musical gift', postlude: 'Postlude' };
-  const TABS = { '': 'Services', hymns: 'Hymns', music: 'Music', composers: 'Composers', scripture: 'Scripture', preachers: 'Preachers', charts: 'Most sung' };
+  const TABS = { '': 'Services', hymns: 'Hymns', music: 'Music', composers: 'Composers', scripture: 'Scripture', preachers: 'Preachers' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
   const plain = s => fold(s).replace(/^[^a-z0-9]+|^(the|a|an) /g, '');
@@ -131,7 +121,7 @@
   const cleanTitle = t => t.replace(/\s*[-–]\s*(Choral )?Reprise\b/i, '');
   const hymns = () => gather(it => it.k === 'hymn', it => [[it.id, it.t]]);
   const music = () => gather(it => it.k !== 'hymn', it => [[it.id, cleanTitle(it.t)]]);
-  const composers = (test = () => true) => gather(it => it.c && test(it), it => it.c.map(c => [c, c]));
+  const composers = () => gather(it => it.c, it => it.c.map(c => [c, c]));
   const preachers = () => {
     const found = {};
     for (const s of shown()) for (const p of (s.sermon?.by || '').split(' & ')) if (p) (found[p] ||= []).push(s);
@@ -167,23 +157,6 @@
     composers: () => index(composers(), 'composer', () => ''),
     preachers: () => rows(preachers().map(([p, l]) => row('', `<a class="title" href="${go('preacher', p)}">${esc(p)}</a>`, plural(l.length, 'sermon')))),
     scripture: () => rows(books().map(([b, l]) => row('', `<a class="title" href="${go('book', b)}">${esc(b)}</a><small>${esc([...new Set([...l].sort((x, y) => verse(x) - verse(y)).map(x => x.r.t).filter(t => t !== b))].join('; '))}</small>`, plural(l.length, 'reading')))),
-    charts() {
-      const sung = it => !['prelude', 'postlude', 'hymn'].includes(it.k), organ = it => ['prelude', 'postlude'].includes(it.k);
-      const chart = (title, list, view) => {
-        list = list.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).filter(g => g.n > 1);
-        const top = list.slice(0, 12), max = top[0]?.n;
-        // Say so when others tie with the last one shown.
-        const tied = list.filter(g => g.n === top.at(-1)?.n).length - top.filter(g => g.n === top.at(-1)?.n).length;
-        return `<h3>${title}</h3>` + (top.length ? `<ul class="chart">${top.map(g => `<li><a href="${go(view, g.id)}" data-tip="${esc(`${g.name}: ${plural(g.n, 'service')}. ${[...new Set(g.hits.map(h => day(h.s)))].slice(0, 8).join('; ')}${g.n > 8 ? '; …' : ''}`)}">
-          <span class="name">${esc(g.name)}</span><span class="track"><span class="bar" style="width:${g.n / max * 85}%"></span>${g.n}</span></a></li>`).join('')}</ul>${tied ? `<p class="soft">${tied} more ${tied === 1 ? 'was' : 'were'} in ${top.at(-1).n}.</p>` : ''}` : '<p class="soft">Nothing more than once.</p>');
-      };
-      return `<p class="soft" style="margin-top:16px">Number of services each appears in. Choose a bar to see when.</p>`
-        + chart('Hymns', hymns(), 'piece')
-        + chart('Hymn tunes', gather(it => it.tune, it => [[it.tune, it.tune]]), 'tune')
-        + chart('Choir and ensemble pieces', gather(sung, it => [[it.id, cleanTitle(it.t)]]), 'piece')
-        + chart('Composers and arrangers of choir and ensemble music', composers(sung), 'composer')
-        + chart('Composers and arrangers of organ music', composers(organ), 'composer');
-    },
     service(id) {
       const s = all.find(x => x.k === id);
       if (!s) return '<p>That service is not in the archive.</p>';
@@ -264,20 +237,9 @@
   let timer;
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(show, 150); });
   $('year').addEventListener('change', show);
-  const leaveSearch = () => { clearTimeout(timer); $('q').value = ''; $('tip').hidden = true; show(); scrollTo(0, 0); tell({ archiveTop: true }); };
+  const leaveSearch = () => { clearTimeout(timer); $('q').value = ''; show(); scrollTo(0, 0); tell({ archiveTop: true }); };
   addEventListener('hashchange', leaveSearch);
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (a && a.hash === location.hash) leaveSearch(); });
-  const tip = e => {
-    const a = e.target.closest?.('[data-tip]'), box = $('tip');
-    if (!(box.hidden = !a)) {
-      box.textContent = a.dataset.tip;
-      const r = a.getBoundingClientRect(), x = e.clientX || r.left + 40;
-      box.style.left = Math.min(x + 14, innerWidth - box.offsetWidth - 8) + 'px';
-      box.style.top = (r.bottom + box.offsetHeight + 8 < innerHeight ? r.bottom + 6 : r.top - box.offsetHeight - 6) + 'px';
-    }
-  };
-  document.addEventListener('mousemove', tip);
-  document.addEventListener('focusin', tip);
   show();
 })();
 </script>
